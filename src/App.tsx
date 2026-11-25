@@ -143,6 +143,7 @@ function App() {
   const [modal, setModal] = useState<"quick" | "detail" | null>(null);
   const [editing, setEditing] = useState<Task | null>(null);
   const [toast, setToast] = useState("");
+  const [undoTask, setUndoTask] = useState<{ id: number; completed: boolean } | null>(null);
   const [dark, setDark] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -150,17 +151,22 @@ function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(""), 2600);
+    const timer = window.setTimeout(() => {
+      setToast("");
+      setUndoTask(null);
+    }, undoTask ? 5000 : 2600);
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, undoTask]);
 
   useEffect(() => {
     if (focusMode) setCollapsed(true);
   }, [focusMode]);
 
   const toggleTask = (id: number) => {
-    setTasks(current => current.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
     const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    setTasks(current => current.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    setUndoTask({ id, completed: task.completed });
     setToast(task?.completed ? "Task moved back to your list" : "Task complete — lovely work!");
   };
 
@@ -169,7 +175,15 @@ function App() {
     else setTasks(current => [...current, { ...task, id: Date.now(), completed: false }]);
     setModal(null);
     setEditing(null);
+    setUndoTask(null);
     setToast(task.id ? "Task details updated" : "Task added to your planner");
+  };
+
+  const undoTaskChange = () => {
+    if (!undoTask) return;
+    setTasks(current => current.map(task => task.id === undoTask.id ? { ...task, completed: undoTask.completed } : task));
+    setUndoTask(null);
+    setToast("Task restored to your list");
   };
 
   const openEdit = (task: Task) => { setEditing(task); setModal("detail"); };
@@ -187,8 +201,8 @@ function App() {
           {page === "study" && <StudyPage tasks={tasks} setTasks={setTasks} toggleTask={toggleTask} openQuick={() => { setEditing(null); setModal("detail"); }} activeTasks={activeTasks} setActiveTasks={setActiveTasks} focusMode={focusMode} setFocusMode={setFocusMode} />}
           {page === "settings" && <SettingsPage dark={dark} setDark={setDark} reducedMotion={reducedMotion} setReducedMotion={setReducedMotion} />}
         </main>
-        {toast && <div className="toast"><span><Icon name="check" size={15} /></span>{toast}</div>}
-        {(modal === "quick" || modal === "detail") && <TaskModal quick={modal === "quick"} task={editing} onClose={() => { setModal(null); setEditing(null); }} onSave={saveTask} onDelete={editing ? () => { setTasks(t => t.filter(x => x.id !== editing.id)); setModal(null); setEditing(null); setToast("Task deleted"); } : undefined} />}
+        {toast && <div className="toast"><span><Icon name="check" size={15} /></span><p>{toast}</p>{undoTask && <button onClick={undoTaskChange}>Undo</button>}</div>}
+        {(modal === "quick" || modal === "detail") && <TaskModal quick={modal === "quick"} task={editing} onClose={() => { setModal(null); setEditing(null); }} onSave={saveTask} onDelete={editing ? () => { setTasks(t => t.filter(x => x.id !== editing.id)); setModal(null); setEditing(null); setUndoTask(null); setToast("Task deleted"); } : undefined} />}
       </div>
     </div>
   );
