@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 
-type Page = "home" | "calendar" | "study" | "kitty" | "settings";
+type Page = "home" | "calendar" | "study" | "settings";
 type Category = "Academics" | "Research" | "Career" | "Activities" | "Personal";
 type Priority = "Low" | "Medium" | "High";
 
@@ -56,7 +56,6 @@ const navItems: { id: Page; label: string; icon: string }[] = [
   { id: "home", label: "Home Café", icon: "home" },
   { id: "calendar", label: "Calendar & Tasks", icon: "calendar" },
   { id: "study", label: "Study Zone", icon: "clock" },
-  { id: "kitty", label: "Kitty Care", icon: "heart" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
 
@@ -141,14 +140,13 @@ function App() {
     { id: 3, name: "Read for 20 minutes", completed: false, days: [true, false, true, true, false, true, false] },
     { id: 4, name: "Go to bed on time", completed: true, days: [false, true, true, false, true, true, true] },
   ]);
-  const [modal, setModal] = useState<"quick" | "detail" | "habit" | null>(null);
+  const [modal, setModal] = useState<"quick" | "detail" | null>(null);
   const [editing, setEditing] = useState<Task | null>(null);
   const [toast, setToast] = useState("");
-  const [catMood, setCatMood] = useState<"sit" | "sleep" | "eat" | "happy">("sit");
   const [dark, setDark] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
-  const [activeTask, setActiveTask] = useState<number | null>(1);
+  const [activeTasks, setActiveTasks] = useState<number[]>([1]);
 
   useEffect(() => {
     if (!toast) return;
@@ -182,13 +180,11 @@ function App() {
         <main className="main-content">
           {page === "home" && <HomePage tasks={tasks} habits={habits} toggleTask={toggleTask} toggleHabit={(id) => setHabits(h => h.map(x => x.id === id ? { ...x, completed: !x.completed } : x))} upcoming={upcoming} openQuick={() => setModal("quick")} openEdit={openEdit} goStudy={() => setPage("study")} />}
           {page === "calendar" && <CalendarPage tasks={tasks} setTasks={setTasks} toggleTask={toggleTask} openEdit={openEdit} openQuick={() => setModal("quick")} />}
-          {page === "study" && <StudyPage tasks={tasks} setTasks={setTasks} toggleTask={toggleTask} openQuick={() => { setEditing(null); setModal("detail"); }} activeTask={activeTask} setActiveTask={setActiveTask} focusMode={focusMode} setFocusMode={setFocusMode} />}
-          {page === "kitty" && <KittyPage habits={habits} setHabits={setHabits} catMood={catMood} setCatMood={setCatMood} openHabit={() => setModal("habit")} toast={setToast} />}
+          {page === "study" && <StudyPage tasks={tasks} setTasks={setTasks} toggleTask={toggleTask} openQuick={() => { setEditing(null); setModal("detail"); }} activeTasks={activeTasks} setActiveTasks={setActiveTasks} focusMode={focusMode} setFocusMode={setFocusMode} />}
           {page === "settings" && <SettingsPage dark={dark} setDark={setDark} reducedMotion={reducedMotion} setReducedMotion={setReducedMotion} />}
         </main>
         {toast && <div className="toast"><span><Icon name="check" size={15} /></span>{toast}</div>}
         {(modal === "quick" || modal === "detail") && <TaskModal quick={modal === "quick"} task={editing} onClose={() => { setModal(null); setEditing(null); }} onSave={saveTask} onDelete={editing ? () => { setTasks(t => t.filter(x => x.id !== editing.id)); setModal(null); setEditing(null); setToast("Task deleted"); } : undefined} />}
-        {modal === "habit" && <HabitModal onClose={() => setModal(null)} onSave={(name) => { setHabits(h => [...h, { id: Date.now(), name, completed: false, days: [false, false, false, false, false, false, false] }]); setModal(null); setToast("New habit added"); }} />}
       </div>
     </div>
   );
@@ -306,7 +302,7 @@ function CalendarPage({ tasks, setTasks, toggleTask, openEdit, openQuick }: { ta
   </div>;
 }
 
-function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTask, setActiveTask, focusMode, setFocusMode }: { tasks: Task[]; setTasks: React.Dispatch<React.SetStateAction<Task[]>>; toggleTask: (id: number) => void; openQuick: () => void; activeTask: number | null; setActiveTask: (id: number | null) => void; focusMode: boolean; setFocusMode: (v: boolean) => void }) {
+function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setActiveTasks, focusMode, setFocusMode }: { tasks: Task[]; setTasks: React.Dispatch<React.SetStateAction<Task[]>>; toggleTask: (id: number) => void; openQuick: () => void; activeTasks: number[]; setActiveTasks: React.Dispatch<React.SetStateAction<number[]>>; focusMode: boolean; setFocusMode: (v: boolean) => void }) {
   const [duration, setDuration] = useState(25);
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
@@ -319,7 +315,15 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTask, setActi
   useEffect(() => { if (seconds === 0) setRunning(false); }, [seconds]);
   const setPreset = (min: number) => { setDuration(min); setSeconds(min * 60); setRunning(false); setIsBreak(false); };
   const queue = tasks.filter(t => t.inQueue && !t.completed);
-  const active = tasks.find(t => t.id === activeTask);
+  const selectedTasks = tasks.filter(t => activeTasks.includes(t.id) && !t.completed);
+  const toggleFocusTask = (id: number) => setActiveTasks(ids => ids.includes(id) ? ids.filter(taskId => taskId !== id) : [...ids, id]);
+  const finishSession = () => {
+    setRunning(false);
+    if (!selectedTasks.length) return;
+    const elapsed = Math.max(1, duration - Math.floor(seconds / 60));
+    const minutesPerTask = Math.max(1, Math.round(elapsed / selectedTasks.length));
+    setTasks(ts => ts.map(t => activeTasks.includes(t.id) ? { ...t, actual: (t.actual || 0) + minutesPerTask } : t));
+  };
   const addToQueue = (id: number) => setTasks(ts => ts.map(t => t.id === id ? { ...t, inQueue: true } : t));
   return <div className={`page study-page ${focusMode ? "distraction-free" : ""}`}>
     {!focusMode && <PageHeading eyebrow="STUDY ZONE" title="Settle in & focus" detail="Your quiet table is ready. Let’s make a little progress." action={<button className="outline-button" onClick={() => setFocusMode(true)}><Icon name="moon" />Distraction-free mode</button>} />}
@@ -331,46 +335,31 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTask, setActi
           <span className="timer-label">{isBreak ? "REST & REFILL" : "FOCUS SESSION"}</span>
           <div className="timer-time">{pad(Math.floor(seconds / 60))}<b>:</b>{pad(seconds % 60)}</div>
           <div className="preset-row">{[25,45,60].map(m => <button key={m} className={duration === m && !isBreak ? "active" : ""} onClick={() => setPreset(m)}>{m} min</button>)}<button onClick={() => { const value = Number(prompt("Custom minutes", "30")); if (value > 0) setPreset(value); }}>Custom</button></div>
-          <div className="timer-task"><span>FOCUSING ON</span><strong>{active?.name || "Choose a task from your queue"}</strong></div>
+          <div className="timer-task"><span>FOCUSING ON {selectedTasks.length > 1 ? `· ${selectedTasks.length} TASKS` : ""}</span>
+            {selectedTasks.length ? <div className="focus-task-chips">{selectedTasks.map(task => <span key={task.id}>{task.name}</span>)}</div> : <strong>Choose one or more tasks from your queue</strong>}
+          </div>
           <div className="timer-controls"><button className="round-control small" onClick={() => { setSeconds(duration * 60); setRunning(false); }} aria-label="Reset timer"><Icon name="reset" /></button><button className="round-control play-control" onClick={() => setRunning(!running)} aria-label={running ? "Pause timer" : "Start timer"}><Icon name={running ? "pause" : "play"} size={26} /></button><button className="round-control small" onClick={() => { setIsBreak(true); setRunning(false); setSeconds(5 * 60); }} aria-label="Start break"><Icon name="clock" /></button></div>
-          <button className="finish-button" onClick={() => { setRunning(false); if (activeTask) setTasks(ts => ts.map(t => t.id === activeTask ? { ...t, actual: (t.actual || 0) + Math.max(1, duration - Math.floor(seconds / 60)) } : t)); }}>Finish session early</button>
+          <button className="finish-button" onClick={finishSession}>Finish session early</button>
         </div>
         <div className="study-cat"><PixelCat mood={running ? "sleep" : "sit"} /><div className="coffee-steam">~<br />~</div><div className="pixel-mug" /></div>
         <div className="study-total"><span>TODAY’S FOCUS</span><strong>1h 35m</strong><div><i style={{ width: "64%" }} /></div><small>Goal: 2h 30m</small></div>
       </section>
       {!focusMode && <section className="queue-panel panel">
         <div className="queue-head"><div><span className="eyebrow">YOUR TABLE</span><h2>Study queue</h2></div><button className="icon-button filled" onClick={openQuick}><Icon name="plus" /></button></div>
-        <p className="queue-hint">Pick what’s next, then let the rest wait.</p>
+        <p className="queue-hint">Select one task or bundle several together for this session.</p>
         <div className="queue-list">
-          {queue.map((t, index) => <div className={`queue-card ${activeTask === t.id ? "active" : ""}`} key={t.id} draggable onClick={() => setActiveTask(t.id)}><span className="drag-handle">⠿</span><div className="queue-index">{pad(index + 1)}</div><div className="queue-info"><strong>{t.name}</strong><div><CategoryTag category={t.category} /><span>{t.actual || 0}/{t.estimate} min</span></div></div><Checkbox checked={t.completed} onChange={() => toggleTask(t.id)} label={t.name} /></div>)}
+          {queue.map((t, index) => {
+            const selected = activeTasks.includes(t.id);
+            return <div className={`queue-card ${selected ? "active" : ""}`} key={t.id} draggable>
+              <span className="drag-handle">⠿</span><div className="queue-index">{pad(index + 1)}</div><div className="queue-info"><strong>{t.name}</strong><div><CategoryTag category={t.category} /><span>{t.actual || 0}/{t.estimate} min</span></div></div>
+              <button className={`session-select ${selected ? "selected" : ""}`} onClick={() => toggleFocusTask(t.id)} aria-label={`${selected ? "Remove" : "Add"} ${t.name} ${selected ? "from" : "to"} focus session`}>{selected ? <Icon name="check" size={13} /> : <Icon name="plus" size={13} />}<span>{selected ? "Selected" : "Focus"}</span></button>
+              <Checkbox checked={t.completed} onChange={() => { toggleTask(t.id); setActiveTasks(ids => ids.filter(id => id !== t.id)); }} label={t.name} />
+            </div>;
+          })}
           {!queue.length && <EmptyState text="Your study table is clear. Pull up a task when you’re ready." />}
         </div>
         <div className="available-tasks"><span>ADD FROM TASK BASKET</span>{tasks.filter(t => !t.completed && !t.inQueue).slice(0, 3).map(t => <button key={t.id} onClick={() => addToQueue(t.id)}><Icon name="plus" size={14} />{t.name}</button>)}</div>
       </section>}
-    </div>
-  </div>;
-}
-
-function KittyPage({ habits, setHabits, catMood, setCatMood, openHabit, toast }: { habits: Habit[]; setHabits: React.Dispatch<React.SetStateAction<Habit[]>>; catMood: "sit" | "sleep" | "eat" | "happy"; setCatMood: (m: "sit" | "sleep" | "eat" | "happy") => void; openHabit: () => void; toast: (s: string) => void }) {
-  const [name, setName] = useState("Mochi");
-  const completed = habits.filter(h => h.completed).length;
-  const feed = () => { if (!completed) { toast("Complete a habit first, then share a treat"); return; } setCatMood("happy"); toast(`${name} loved the little snack!`); window.setTimeout(() => setCatMood("sit"), 2200); };
-  return <div className="page kitty-page">
-    <PageHeading eyebrow="KITTY CARE" title={`A quiet moment with ${name}`} detail="Take care of yourself, and share a little joy with your café companion." action={<button className="outline-button" onClick={openHabit}><Icon name="plus" />New habit</button>} />
-    <div className="kitty-layout">
-      <section className="cat-room panel">
-        <div className="room-window"><span className="curtain left" /><span className="curtain right" /><i className="sky-cloud" /></div>
-        <div className="wall-frames"><i /><i /></div><div className="room-plant" />
-        <div className="big-cat"><PixelCat large mood={catMood} /></div>
-        <div className="cat-cushion" /><button className="food-bowl" onClick={feed} aria-label={`Feed ${name}`}><i /><span>feed {name}</span></button>
-        <div className="cat-name"><label>MY CAFÉ CAT</label><div><input value={name} onChange={e => setName(e.target.value)} /><span className="pencil">✎</span></div><p>{catMood === "happy" ? "Purring extra loudly!" : "Feeling cozy and curious"}</p></div>
-      </section>
-      <section className="habit-board panel">
-        <div className="habit-board-head"><div><span className="eyebrow">GENTLE ROUTINES</span><h2>Today’s habits</h2></div><div className="habit-progress"><strong>{completed}/{habits.length}</strong><span>complete</span></div></div>
-        <p>Each check-in earns a little treat to share with {name}.</p>
-        <div className="habit-list">{habits.map(h => <div className={`habit-row ${h.completed ? "complete" : ""}`} key={h.id}><Checkbox checked={h.completed} onChange={() => { setHabits(items => items.map(x => x.id === h.id ? { ...x, completed: !x.completed } : x)); toast(h.completed ? "Habit unchecked — no worries" : "Habit complete — a treat is ready!"); }} label={h.name} /><strong>{h.name}</strong><div className="streak">{h.days.slice(-5).map((d, i) => <i key={i} className={d ? "filled" : ""} />)}</div><button className="trash-button" onClick={() => setHabits(items => items.filter(x => x.id !== h.id))}><Icon name="trash" size={15} /></button></div>)}</div>
-        <div className="weekly-history"><div><h3>This week</h3><span>Consistency, not perfection.</span></div><div className="history-grid"><span />{["M","T","W","T","F","S","S"].map((d,i)=><b key={i}>{d}</b>)}{habits.slice(0,4).map(h => <><small key={`${h.id}n`}>{h.name.split(" ")[0]}</small>{h.days.map((done,i)=><i key={`${h.id}${i}`} className={done ? "done" : ""}>{done && <Icon name="check" size={10} />}</i>)}</>)}</div></div>
-      </section>
     </div>
   </div>;
 }
@@ -425,11 +414,6 @@ function TaskModal({ quick, task, onClose, onSave, onDelete }: { quick: boolean;
     </>}
     <div className="modal-actions">{onDelete && <button type="button" className="delete-button" onClick={onDelete}><Icon name="trash" size={15} />Delete</button>}<span /><button type="button" className="outline-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit">{task ? "Save changes" : "Add task"}</button></div>
   </form></div>;
-}
-
-function HabitModal({ onClose, onSave }: { onClose: () => void; onSave: (name: string) => void }) {
-  const [name, setName] = useState("");
-  return <div className="modal-backdrop"><form className="modal quick-modal" onSubmit={e => { e.preventDefault(); if (name.trim()) onSave(name.trim()); }}><div className="modal-top"><div><span className="eyebrow">NEW ROUTINE</span><h2>Add a gentle habit</h2></div><button type="button" className="modal-close" onClick={onClose}>×</button></div><label className="field"><span>Habit name</span><input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Stretch for 5 minutes" /></label><div className="modal-actions"><span /><button type="button" className="outline-button" onClick={onClose}>Cancel</button><button className="primary-button">Add habit</button></div></form></div>;
 }
 
 export default App;
