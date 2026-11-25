@@ -325,6 +325,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [isBreak, setIsBreak] = useState(false);
+  const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => setSeconds(s => s > 0 ? s - 1 : 0), 1000);
@@ -342,13 +343,19 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
     const minutesPerTask = Math.max(1, Math.round(elapsed / selectedTasks.length));
     setTasks(ts => ts.map(t => activeTasks.includes(t.id) ? { ...t, actual: (t.actual || 0) + minutesPerTask } : t));
   };
+  const chooseDailyGoal = () => {
+    const value = prompt("Optional focus goal in minutes", dailyGoal ? String(dailyGoal) : "120");
+    if (value === null) return;
+    const minutes = Number(value);
+    setDailyGoal(Number.isFinite(minutes) && minutes > 0 ? minutes : null);
+  };
   const addToQueue = (id: number) => setTasks(ts => ts.map(t => t.id === id ? { ...t, inQueue: true } : t));
   return <div className={`page study-page ${focusMode ? "distraction-free" : ""}`}>
     {!focusMode && <PageHeading eyebrow="STUDY ZONE" title="Settle in & focus" detail="Your quiet table is ready. Let’s make a little progress." action={<button className="outline-button" onClick={() => setFocusMode(true)}><Icon name="moon" />Enter focus mode</button>} />}
     {focusMode && <button className="exit-focus outline-button" onClick={() => setFocusMode(false)}><Icon name="chevron" size={15} />Exit focus mode</button>}
     <div className="study-layout">
       <section className="timer-room panel">
-        <div className="rain-window"><i /><i /><i /><i /><i /><i /><span>quiet rain</span></div>
+        <div className="rain-window" aria-hidden><i /><i /><i /><i /><i /><i /></div>
         <div className="timer-content">
           <span className="timer-label">{isBreak ? "REST & REFILL" : "FOCUS SESSION"}</span>
           <div className="timer-time">{pad(Math.floor(seconds / 60))}<b>:</b>{pad(seconds % 60)}</div>
@@ -360,7 +367,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
           <button className="finish-button" onClick={finishSession}>Finish session early</button>
         </div>
         <div className="study-cat"><PixelCat mood={running ? "sleep" : "sit"} /><div className="coffee-steam">~<br />~</div><div className="pixel-mug" /></div>
-        <div className="study-total"><span>TODAY’S FOCUS</span><strong>1h 35m</strong><div><i style={{ width: "64%" }} /></div><small>Goal: 2h 30m</small></div>
+        <div className={`study-total ${dailyGoal ? "has-goal" : "no-goal"}`}><span>TODAY’S FOCUS</span><strong>1h 35m</strong>{dailyGoal ? <><div><i style={{ width: `${Math.min(100, (95 / dailyGoal) * 100)}%` }} /></div><button className="goal-button" onClick={chooseDailyGoal}>Goal: {Math.floor(dailyGoal / 60) ? `${Math.floor(dailyGoal / 60)}h ` : ""}{dailyGoal % 60 ? `${dailyGoal % 60}m` : ""}</button><button className="clear-goal" onClick={() => setDailyGoal(null)} aria-label="Remove daily focus goal">×</button></> : <button className="goal-button set-goal" onClick={chooseDailyGoal}><Icon name="plus" size={13} />Set an optional goal</button>}</div>
       </section>
       {!focusMode && <section className="queue-panel panel">
         <div className="queue-head"><div><span className="eyebrow">YOUR TABLE</span><h2>Study queue</h2></div><button className="icon-button filled" onClick={openQuick}><Icon name="plus" /></button></div>
