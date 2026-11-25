@@ -154,6 +154,10 @@ function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    if (focusMode) setCollapsed(true);
+  }, [focusMode]);
+
   const toggleTask = (id: number) => {
     setTasks(current => current.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
     const task = tasks.find(t => t.id === id);
@@ -176,7 +180,7 @@ function App() {
   return (
     <div className={`${dark ? "dark" : ""} ${reducedMotion ? "reduce-motion" : ""}`}>
       <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""} ${focusMode ? "focus-mode" : ""}`}>
-        {!focusMode && <Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} />}
+        <Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} />
         <main className="main-content">
           {page === "home" && <HomePage tasks={tasks} habits={habits} toggleTask={toggleTask} toggleHabit={(id) => setHabits(h => h.map(x => x.id === id ? { ...x, completed: !x.completed } : x))} upcoming={upcoming} openQuick={() => setModal("quick")} openEdit={openEdit} goStudy={() => setPage("study")} />}
           {page === "calendar" && <CalendarPage tasks={tasks} setTasks={setTasks} toggleTask={toggleTask} openEdit={openEdit} openQuick={() => setModal("quick")} />}
@@ -326,8 +330,8 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
   };
   const addToQueue = (id: number) => setTasks(ts => ts.map(t => t.id === id ? { ...t, inQueue: true } : t));
   return <div className={`page study-page ${focusMode ? "distraction-free" : ""}`}>
-    {!focusMode && <PageHeading eyebrow="STUDY ZONE" title="Settle in & focus" detail="Your quiet table is ready. Let’s make a little progress." action={<button className="outline-button" onClick={() => setFocusMode(true)}><Icon name="moon" />Distraction-free mode</button>} />}
-    {focusMode && <button className="exit-focus outline-button" onClick={() => setFocusMode(false)}>Exit focus mode</button>}
+    {!focusMode && <PageHeading eyebrow="STUDY ZONE" title="Settle in & focus" detail="Your quiet table is ready. Let’s make a little progress." action={<button className="outline-button" onClick={() => setFocusMode(true)}><Icon name="moon" />Enter focus mode</button>} />}
+    {focusMode && <button className="exit-focus outline-button" onClick={() => setFocusMode(false)}><Icon name="chevron" size={15} />Exit focus mode</button>}
     <div className="study-layout">
       <section className="timer-room panel">
         <div className="rain-window"><i /><i /><i /><i /><i /><i /><span>quiet rain</span></div>
