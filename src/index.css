@@ -15,6 +15,9 @@
   --matcha-soft: #dfe6d6;
   --peach: #e9ad83;
   --line: #dccbb8;
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
   --shadow: 0 3px 0 rgba(89, 61, 46, .08), 0 12px 28px rgba(89, 61, 46, .07);
   font-family: "DM Sans", sans-serif;
   color: var(--ink);
@@ -80,7 +83,8 @@
 .icon-button.filled { background: var(--brown); color: white; border-color: var(--brown); }
 .text-button { border: 0; background: none; color: var(--brown); display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; cursor: pointer; padding: 5px; }
 .panel { background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); position: relative; }
-.panel:after, .cafe-hero:after { content: ""; position: absolute; pointer-events: none; inset: 3px; border: 1px solid rgba(110,77,59,.06); }
+.panel, .cafe-hero, .focus-summary, .timer-room { border-radius: var(--radius-lg); }
+.panel:after, .cafe-hero:after { content: ""; position: absolute; pointer-events: none; inset: 3px; border: 1px solid rgba(110,77,59,.06); border-radius: calc(var(--radius-lg) - 3px); }
 .panel-header { padding: 16px 18px 12px; display: flex; align-items: center; justify-content: space-between; }
 .panel-header h2, .queue-head h2, .task-manager-head h2, .habit-board-head h2 { font: 600 19px Georgia, serif; margin: 0; }
 .panel-count { background: var(--matcha-soft); color: #5d7256; font-size: 11px; font-weight: 700; padding: 4px 8px; }
@@ -341,6 +345,26 @@
 .empty-state { display: grid; place-items: center; text-align: center; color: var(--muted); padding: 25px; font-size: 10px; }.empty-state p { margin:8px 0 0; }
 .tiny-cup { width:26px;height:21px;border:3px solid #aa8c76;position:relative }.tiny-cup:after{content:"";position:absolute;width:8px;height:10px;border:3px solid #aa8c76;right:-9px;top:3px}
 .reduce-motion *, .reduce-motion *:before, .reduce-motion *:after { animation: none !important; transition: none !important; }
+
+.primary-button, .dark-button, .outline-button, .icon-button, .text-button,
+.sidebar nav button, .collapse-button, .segmented, .segmented button,
+.preset-row button, .round-control.small, .finish-button, .session-select,
+.quick-add-line, .goal-button, .clear-goal, .toggle, .modal-close,
+.delete-button, .trash-button, .available-tasks button, .toast button {
+  border-radius: var(--radius-sm);
+}
+.field input, .field textarea, .field select, .setting-row select,
+.cat-name input, .category-settings > div, .queue-card, .date-tile,
+.deadline-item, .calendar-event, .task-row, .habit-row {
+  border-radius: var(--radius-sm);
+}
+.modal, .toast, .sidebar-note, .habit-progress, .cat-setting .pixel-cat {
+  border-radius: var(--radius-md);
+}
+.checkbox, .category-tag i, .panel-count, .task-section-title span,
+.focus-task-chips span, .study-total > div, .streak i, .history-grid i {
+  border-radius: 3px;
+}
 
 @media (max-width: 1150px) {
   .home-grid { grid-template-columns: 1fr 1fr; }.cafe-hero { grid-column:span 2}.deadlines-panel{grid-row:span 2}
