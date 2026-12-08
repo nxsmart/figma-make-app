@@ -63,7 +63,7 @@
 .sidebar-note span { display: block; color: #d4ab8e; font-size: 9px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 8px; }
 .sidebar-note strong { font-family: "Press Start 2P"; font-size: 8px; line-height: 1.8; color: #fff1de; }
 .sidebar-note .steam { position: absolute; right: 14px; top: 23px; color: #dc9d92; font-weight: bold; transform: rotate(90deg); }
-.collapse-button { position: relative; border: 0; border-top: 1px solid rgba(255,255,255,.12); background: transparent; color: #c6afa0; height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 13px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.collapse-button { position: relative; margin-top: auto; border: 0; border-top: 1px solid rgba(255,255,255,.12); background: transparent; color: #c6afa0; height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 13px; cursor: pointer; font-size: 12px; white-space: nowrap; }
 .sidebar-collapsed .collapse-button { justify-content: center; padding: 0; }
 .sidebar-collapsed .collapse-button svg { transform: rotate(180deg); }
 

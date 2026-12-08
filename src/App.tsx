@@ -85,16 +85,24 @@ function PixelCat({ mood = "sit", large = false }: { mood?: "sit" | "sleep" | "e
   return (
     <svg className={`pixel-cat ${large ? "large" : ""} ${mood}`} viewBox="0 0 160 140" role="img" aria-label={`Mochi the cat is ${mood === "sit" ? "sitting" : mood === "happy" ? "happy" : `${mood}ing`}`}>
       <g shapeRendering="crispEdges">
-        <path fill="#825c4c" d="M42 43V21h15v10h44V21h15v22h11v57h-14v19H96v10H62v-10H45v-19H31V43z" />
-        <path fill="#d8a77e" d="M49 44V31l10 10h40l10-10v13h9v50h-13v17H88v9H68v-9H51V94H40V44z" />
-        <path fill="#efd0a7" d="M60 75h39v28H60zM48 52h17v11H48zm56 0h9v11h-9z" />
-        <path className="cat-eye" fill="#49382f" d="M55 66h9v9h-9zm43 0h9v9h-9z" />
-        <path fill="#b96e6b" d="M77 78h9v7h-9z" />
-        <path fill="#49382f" d="M69 87h10v4h-10zm15 0h10v4H84z" />
-        <path fill="#f2b0aa" d="M48 82h10v5H48zm56 0h10v5h-10z" />
-        <path className="cat-tail" fill="#825c4c" d="M113 91h24v-9h12v27h-12v10h-24v-9h20v-9h-20z" />
-        {mood === "sleep" && <><path fill="#49382f" d="M53 69h12v4H53zm44 0h12v4H97z" /><text x="118" y="46" className="pixel-z">z</text><text x="136" y="29" className="pixel-z small">z</text></>}
-        {mood === "happy" && <><path fill="#49382f" d="m53 72 6-6 6 6v4l-6-5-6 5zm44 0 6-6 6 6v4l-6-5-6 5z" /><path fill="#fff1d8" d="M73 91h17v9H73z" /></>}
+        <path className="cat-tail" fill="#332e2a" d="M109 83h25V74h13v9h9v35h-9v10h-38v-14h27v-11h-27z" />
+        <path fill="#332e2a" d="M24 17h28v10h56V17h28v18h10v68h-13v13h-15v17H92v-12H68v12H42v-17H28v-13H14V35h10z" />
+        <path fill="#f2a75f" d="M33 28V23h12v15h70V23h13v15h9v57h-13v12H36V95H23V38h10z" />
+        <path fill="#dc7d43" d="M33 28h12v11H33zm82 0h13v11h-13zM23 80h13v15H23zm101 0h13v15h-13z" />
+        <path fill="#f5b7b0" d="M36 27h9v10h-9zm79 0h10v10h-10z" />
+        <path fill="#e9dcc4" d="M57 59h46v8h12v31h-12v10H54V98H43V67h14z" />
+        <path fill="#fffaf0" d="M49 57h17v18H49zm45 0h17v18H94z" />
+        <path className="cat-eye" fill="#332e2a" d="M55 62h9v12h-9zm41 0h9v12h-9z" />
+        <path fill="#332e2a" d="M76 77h9v8h-9zm-8 10h10v6H68zm15 0h10v6H83zM14 72h29v6H14zm103 0h29v6h-29z" />
+        <path fill="#df8a7f" d="M77 76h7v6h-7z" />
+        <path fill="#c96e3c" d="M48 40h12v7H48zm52 0h12v7h-12zM42 49h10v7H42zm66 0h10v7h-10z" />
+        <path fill="#f2a75f" d="M48 103h65v18H96v-12H65v12H48z" />
+        <path fill="#e9dcc4" d="M65 99h31v22H65z" />
+        <path fill="#f2a75f" d="M117 91h17V82h9v10h5v18h-10v10h-21v-9h18v-10h-18z" />
+        <path fill="#e9dcc4" d="M138 103h10v10h-10z" />
+        <path fill="#c96e3c" d="M126 92h9v10h-9zm11 19h10v9h-10z" />
+        {mood === "sleep" && <><path fill="#332e2a" d="M52 67h14v5H52zm42 0h14v5H94z" /><text x="118" y="48" className="pixel-z">z</text><text x="137" y="30" className="pixel-z small">z</text></>}
+        {mood === "happy" && <><path fill="#332e2a" d="m52 71 7-7 7 7v5l-7-5-7 5zm42 0 7-7 7 7v5l-7-5-7 5z" /><path fill="#fffaf0" d="M72 91h17v8H72z" /></>}
       </g>
     </svg>
   );
@@ -215,7 +223,6 @@ function Sidebar({ page, setPage, collapsed, setCollapsed }: { page: Page; setPa
     <nav>
       {navItems.map(item => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => setPage(item.id)} title={collapsed ? item.label : undefined}><Icon name={item.icon} />{!collapsed && <span>{item.label}</span>}</button>)}
     </nav>
-    {!collapsed && <div className="sidebar-note"><span>On the table</span><strong>Start with<br />one thing.</strong><div className="steam">~~</div></div>}
     <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Icon name="chevron" /><span>{!collapsed && "Collapse menu"}</span></button>
   </aside>;
 }
