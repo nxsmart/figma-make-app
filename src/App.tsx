@@ -167,7 +167,7 @@ function App() {
     if (!task) return;
     setTasks(current => current.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
     setUndoTask({ id, completed: task.completed });
-    setToast(task?.completed ? "Task moved back to your list" : "Task complete — lovely work!");
+    setToast(task?.completed ? "Task moved back to your list" : "Task completed");
   };
 
   const saveTask = (task: Omit<Task, "id" | "completed"> & { id?: number; completed?: boolean }) => {
@@ -176,7 +176,7 @@ function App() {
     setModal(null);
     setEditing(null);
     setUndoTask(null);
-    setToast(task.id ? "Task details updated" : "Task added to your planner");
+    setToast(task.id ? "Task updated" : "Task added");
   };
 
   const undoTaskChange = () => {
@@ -211,11 +211,11 @@ function App() {
 function Sidebar({ page, setPage, collapsed, setCollapsed }: { page: Page; setPage: (p: Page) => void; collapsed: boolean; setCollapsed: (v: boolean) => void }) {
   return <aside className="sidebar">
     <div className="brand"><div className="brand-cat"><PixelCat /></div>{!collapsed && <div><strong>Mochi & Co.</strong><span>daily café</span></div>}</div>
-    <div className="menu-label">{collapsed ? "•••" : "CAFÉ MENU"}</div>
+    <div className="menu-label">{collapsed ? "•••" : "PLANNER"}</div>
     <nav>
       {navItems.map(item => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => setPage(item.id)} title={collapsed ? item.label : undefined}><Icon name={item.icon} />{!collapsed && <span>{item.label}</span>}</button>)}
     </nav>
-    {!collapsed && <div className="sidebar-note"><span>Today’s special</span><strong>Small steps,<br />warm coffee.</strong><div className="steam">~~</div></div>}
+    {!collapsed && <div className="sidebar-note"><span>On the table</span><strong>Start with<br />one thing.</strong><div className="steam">~~</div></div>}
     <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Icon name="chevron" /><span>{!collapsed && "Collapse menu"}</span></button>
   </aside>;
 }
@@ -228,24 +228,27 @@ function HomePage({ tasks, habits, toggleTask, toggleHabit, upcoming, openQuick,
   const now = new Date();
   const today = iso(now);
   const todays = tasks.filter(t => t.workDate === today || t.dueDate === today);
+  const focusedMinutes = tasks.reduce((total, task) => total + (task.actual || 0), 0);
+  const focusedHours = Math.floor(focusedMinutes / 60);
+  const focusTime = `${focusedHours ? `${focusedHours}h ` : ""}${focusedMinutes % 60}m`;
   return <div className="page home-page">
     <PageHeading eyebrow="HOME CAFÉ" title="Good morning, Hana." detail={now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} action={<button className="primary-button" onClick={openQuick}><Icon name="plus" />Quick add task</button>} />
     <div className="home-grid">
       <section className="cafe-hero">
-        <div className="hero-copy"><span className="hero-kicker">YOUR COZY CORNER</span><h2>Ready for a gentle,<br />productive day?</h2><p>Mochi saved your favorite seat by the window.</p><button className="dark-button" onClick={goStudy}><Icon name="play" size={16} />Start studying</button></div>
+        <div className="hero-copy"><span className="hero-kicker">AT YOUR TABLE</span><h2>What needs your<br />attention today?</h2><p>{todays.length ? `${todays.filter(t => !t.completed).length} of ${todays.length} tasks still open.` : "Nothing is scheduled yet."}</p><button className="dark-button" onClick={goStudy}><Icon name="play" size={16} />Start a focus session</button></div>
         <CafeScene />
       </section>
       <Panel title="Today’s focus" action={<span className="panel-count">{todays.filter(t => t.completed).length}/{todays.length}</span>} className="today-panel">
-        <div className="task-list">{todays.length ? todays.map(t => <TaskRow key={t.id} task={t} toggle={() => toggleTask(t.id)} onEdit={() => openEdit(t)} compact />) : <EmptyState text="A clear day — add something when you’re ready." />}</div>
+        <div className="task-list">{todays.length ? todays.map(t => <TaskRow key={t.id} task={t} toggle={() => toggleTask(t.id)} onEdit={() => openEdit(t)} compact />) : <EmptyState text="No tasks scheduled for today." />}</div>
       </Panel>
-      <Panel title="Upcoming deadlines" action={<button className="text-button">Next 7 days <Icon name="chevron" size={14} /></button>} className="deadlines-panel">
+      <Panel title="Upcoming deadlines" action={<span className="section-note">next 7 days</span>} className="deadlines-panel quiet-panel">
         <div className="deadline-list">{upcoming.slice(0, 4).map(t => <button key={t.id} className="deadline-item" onClick={() => openEdit(t)}><div className="date-tile"><strong>{new Date(`${t.dueDate}T12:00:00`).getDate()}</strong><span>{new Date(`${t.dueDate}T12:00:00`).toLocaleDateString("en-US", { month: "short" })}</span></div><div><strong>{t.name}</strong><CategoryTag category={t.category} /></div><Icon name="chevron" size={15} /></button>)}</div>
       </Panel>
       <MiniCalendar tasks={tasks} />
-      <Panel title="Daily habits" action={<span className="soft-label">a little at a time</span>} className="habits-panel">
+      <Panel title="Daily habits" action={<span className="section-note">{habits.filter(h => h.completed).length} of {habits.length}</span>} className="habits-panel quiet-panel">
         <div className="habit-mini-list">{habits.map(h => <label key={h.id} className={h.completed ? "done" : ""}><Checkbox checked={h.completed} onChange={() => toggleHabit(h.id)} label={h.name} /><span>{h.name}</span></label>)}</div>
       </Panel>
-      <section className="focus-summary"><div className="cup-icon"><span /></div><div><span>FOCUSED TODAY</span><strong>1h 35m</strong><small>25 min more than yesterday</small></div><div className="focus-bars"><i /><i /><i /><i /><i /><i /><i /></div></section>
+      <section className="focus-summary"><div className="cup-icon"><span /></div><div><span>FOCUS LOG</span><strong>{focusTime}</strong><small>{focusedMinutes ? "logged across your current tasks" : "No sessions logged yet"}</small></div><div className="focus-bars" aria-hidden><i /><i /><i /><i /><i /><i /><i /></div></section>
     </div>
   </div>;
 }
@@ -288,7 +291,7 @@ function CalendarPage({ tasks, setTasks, toggleTask, openEdit, openQuick }: { ta
   }), [tasks]);
   const dropTask = (date: string, id: number) => setTasks(current => current.map(t => t.id === id ? { ...t, workDate: date } : t));
   return <div className="page calendar-page">
-    <PageHeading eyebrow="PLAN YOUR WEEK" title="Calendar & Tasks" detail="Make space for what matters, one day at a time." action={<button className="primary-button" onClick={openQuick}><Icon name="plus" />New task</button>} />
+    <PageHeading eyebrow="PLAN" title="Calendar & Tasks" detail="Schedule work, track deadlines, and keep the rest in your task basket." action={<button className="primary-button" onClick={openQuick}><Icon name="plus" />New task</button>} />
     <div className="calendar-workspace">
       <section className="full-calendar panel">
         <div className="calendar-toolbar">
@@ -335,6 +338,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
   const setPreset = (min: number) => { setDuration(min); setSeconds(min * 60); setRunning(false); setIsBreak(false); };
   const queue = tasks.filter(t => t.inQueue && !t.completed);
   const selectedTasks = tasks.filter(t => activeTasks.includes(t.id) && !t.completed);
+  const focusedMinutes = tasks.reduce((total, task) => total + (task.actual || 0), 0);
   const toggleFocusTask = (id: number) => setActiveTasks(ids => ids.includes(id) ? ids.filter(taskId => taskId !== id) : [...ids, id]);
   const finishSession = () => {
     setRunning(false);
@@ -351,7 +355,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
   };
   const addToQueue = (id: number) => setTasks(ts => ts.map(t => t.id === id ? { ...t, inQueue: true } : t));
   return <div className={`page study-page ${focusMode ? "distraction-free" : ""}`}>
-    {!focusMode && <PageHeading eyebrow="STUDY ZONE" title="Settle in & focus" detail="Your quiet table is ready. Let’s make a little progress." action={<button className="outline-button" onClick={() => setFocusMode(true)}><Icon name="moon" />Enter focus mode</button>} />}
+    {!focusMode && <PageHeading eyebrow="STUDY ZONE" title="Settle in & focus" detail="Choose the work for this session, then start the timer." action={<button className="outline-button" onClick={() => setFocusMode(true)}><Icon name="moon" />Enter focus mode</button>} />}
     {focusMode && <button className="exit-focus outline-button" onClick={() => setFocusMode(false)}><Icon name="chevron" size={15} />Exit focus mode</button>}
     <div className="study-layout">
       <section className="timer-room panel">
@@ -367,7 +371,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
           <button className="finish-button" onClick={finishSession}>Finish session early</button>
         </div>
         <div className="study-cat"><PixelCat mood={running ? "sleep" : "sit"} /><div className="coffee-steam">~<br />~</div><div className="pixel-mug" /></div>
-        <div className={`study-total ${dailyGoal ? "has-goal" : "no-goal"}`}><span>TODAY’S FOCUS</span><strong>1h 35m</strong>{dailyGoal ? <><div><i style={{ width: `${Math.min(100, (95 / dailyGoal) * 100)}%` }} /></div><button className="goal-button" onClick={chooseDailyGoal}>Goal: {Math.floor(dailyGoal / 60) ? `${Math.floor(dailyGoal / 60)}h ` : ""}{dailyGoal % 60 ? `${dailyGoal % 60}m` : ""}</button><button className="clear-goal" onClick={() => setDailyGoal(null)} aria-label="Remove daily focus goal">×</button></> : <button className="goal-button set-goal" onClick={chooseDailyGoal}><Icon name="plus" size={13} />Set an optional goal</button>}</div>
+        <div className={`study-total ${dailyGoal ? "has-goal" : "no-goal"}`}><span>FOCUS LOG</span><strong>{Math.floor(focusedMinutes / 60) ? `${Math.floor(focusedMinutes / 60)}h ` : ""}{focusedMinutes % 60}m</strong>{dailyGoal ? <><div><i style={{ width: `${Math.min(100, (focusedMinutes / dailyGoal) * 100)}%` }} /></div><button className="goal-button" onClick={chooseDailyGoal}>Goal: {Math.floor(dailyGoal / 60) ? `${Math.floor(dailyGoal / 60)}h ` : ""}{dailyGoal % 60 ? `${dailyGoal % 60}m` : ""}</button><button className="clear-goal" onClick={() => setDailyGoal(null)} aria-label="Remove daily focus goal">×</button></> : <button className="goal-button set-goal" onClick={chooseDailyGoal}><Icon name="plus" size={13} />Set an optional goal</button>}</div>
       </section>
       {!focusMode && <section className="queue-panel panel">
         <div className="queue-head"><div><span className="eyebrow">YOUR TABLE</span><h2>Study queue</h2></div><button className="icon-button filled" onClick={openQuick}><Icon name="plus" /></button></div>
@@ -381,7 +385,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
               <Checkbox checked={t.completed} onChange={() => { toggleTask(t.id); setActiveTasks(ids => ids.filter(id => id !== t.id)); }} label={t.name} />
             </div>;
           })}
-          {!queue.length && <EmptyState text="Your study table is clear. Pull up a task when you’re ready." />}
+          {!queue.length && <EmptyState text="No tasks in the study queue." />}
         </div>
         <div className="available-tasks"><span>ADD FROM TASK BASKET</span>{tasks.filter(t => !t.completed && !t.inQueue).slice(0, 3).map(t => <button key={t.id} onClick={() => addToQueue(t.id)}><Icon name="plus" size={14} />{t.name}</button>)}</div>
       </section>}
@@ -391,7 +395,7 @@ function StudyPage({ tasks, setTasks, toggleTask, openQuick, activeTasks, setAct
 
 function SettingsPage({ dark, setDark, reducedMotion, setReducedMotion }: { dark: boolean; setDark: (v: boolean) => void; reducedMotion: boolean; setReducedMotion: (v: boolean) => void }) {
   return <div className="page settings-page">
-    <PageHeading eyebrow="YOUR CAFÉ" title="Settings" detail="Make this little space feel just right for you." />
+    <PageHeading eyebrow="PREFERENCES" title="Settings" detail="Adjust the planner, timer, and appearance." />
     <div className="settings-grid">
       <Panel title="Task categories" action={<button className="text-button"><Icon name="plus" size={14} />Add category</button>}>
         <div className="category-settings">{(Object.keys(categoryColors) as Category[]).map(c => <div key={c}><i style={{ background: categoryColors[c] }} /><span>{c}</span><button>•••</button></div>)}</div>
