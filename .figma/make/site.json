@@ -1,1 +1,10 @@
-{}
+{
+  "description": "A cozy, cat-themed planner for college students to organize coursework, deadlines, habits, and focused study sessions in one calming space.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
