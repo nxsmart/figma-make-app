@@ -227,9 +227,6 @@ function HomePage({ tasks, habits, toggleTask, toggleHabit, upcoming, openQuick,
   const now = new Date();
   const today = iso(now);
   const todays = tasks.filter(t => t.workDate === today || t.dueDate === today);
-  const focusedMinutes = tasks.reduce((total, task) => total + (task.actual || 0), 0);
-  const focusedHours = Math.floor(focusedMinutes / 60);
-  const focusTime = `${focusedHours ? `${focusedHours}h ` : ""}${focusedMinutes % 60}m`;
   return <div className="page home-page">
     <PageHeading eyebrow="HOME CAFÉ" title="Good morning, Hana." detail={now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} action={<button className="primary-button" onClick={openQuick}><Icon name="plus" />Quick add task</button>} />
     <div className="home-grid">
@@ -247,7 +244,6 @@ function HomePage({ tasks, habits, toggleTask, toggleHabit, upcoming, openQuick,
       <Panel title="Daily habits" action={<span className="section-note">{habits.filter(h => h.completed).length} of {habits.length}</span>} className="habits-panel quiet-panel">
         <div className="habit-mini-list">{habits.map(h => <label key={h.id} className={h.completed ? "done" : ""}><Checkbox checked={h.completed} onChange={() => toggleHabit(h.id)} label={h.name} /><span>{h.name}</span></label>)}</div>
       </Panel>
-      <section className="focus-summary"><div className="cup-icon"><span /></div><div><span>FOCUS LOG</span><strong>{focusTime}</strong><small>{focusedMinutes ? "logged across your current tasks" : "No sessions logged yet"}</small></div><div className="focus-bars" aria-hidden><i /><i /><i /><i /><i /><i /><i /></div></section>
     </div>
   </div>;
 }
